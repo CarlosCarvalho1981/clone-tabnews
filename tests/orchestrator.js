@@ -1,8 +1,13 @@
 import retry from "async-retry";
 import database from "infra/database.js";
+import migrator from "models/migrator.js";
 
 async function clearDatabase() {
   await database.query("drop schema public cascade; create schema public;");
+}
+
+async function runPendingMigrations() {
+  await migrator.runPendingMigrations();
 }
 
 async function waitForAllServices() {
@@ -26,5 +31,6 @@ async function waitForAllServices() {
 const orchestrator = {
   waitForAllServices,
   clearDatabase,
+  runPendingMigrations,
 };
 export default orchestrator;
