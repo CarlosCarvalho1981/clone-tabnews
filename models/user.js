@@ -1,5 +1,31 @@
 import database from "infra/database.js";
-import { ValidationError } from "infra/errors.js";
+import { ValidationError, NotFoundError } from "infra/errors.js";
+
+async function findByUsername(username) {
+  const userFound = await runSelectQuery(username);
+  return userFound;
+
+  async function runSelectQuery(username) {
+    const result = await database.query({
+      text: `SELECT
+              *
+            FROM
+              users
+            WHERE
+              LOWER(username) = LOWER($1)
+            LIMIT 1
+            ;`,
+      values: [username],
+    });
+    if (result.rowCount === 0) {
+      throw new NotFoundError({
+        message: "Usuário não encontrado.",
+        action: "Por favor, verifique o username e tente novamente.",
+      });
+    }
+    return result.rows[0];
+  }
+}
 
 async function create(userInputValues) {
   // await validateUniqueEmail(userInputValues.email);
@@ -41,26 +67,6 @@ async function create(userInputValues) {
     }
   }
 
-  // async function validateUniqueEmail(email) {
-  //   const result = await database.query({
-  //     text: `SELECT
-  //             email
-  //           FROM
-  //             users
-  //           WHERE
-  //             LOWER(email) = LOWER($1)
-  //           LIMIT 1
-  //           ;`,
-  //     values: [email],
-  //   });
-  //   if (result.rowCount > 0) {
-  //     throw new ValidationError({
-  //       message: "Esse e-mail já existe.",
-  //       action: "Por favor, utilize outro e-mail.",
-  //     });
-  //   }
-  // }
-
   async function runInsertQuery(userInputValues) {
     const result = await database.query({
       text: `INSERT INTO 
@@ -81,6 +87,7 @@ async function create(userInputValues) {
 }
 const user = {
   create,
+  findByUsername,
 };
 
 export default user;
